@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Official TCF Brand Guidelines Palette */
+  --color-tcf-congress: #004587;
+  --color-tcf-congress-deep: #003366;
+  --color-tcf-sky: #2FB4E9;
+  --color-tcf-sky-tint: #F4FAFE;
+  --color-tcf-black: #0A0A0A;
+  --color-tcf-white: #FFFFFF;
+  --color-tcf-surface: #FAFAFA;
+  --color-tcf-muted: #52525B;
+  --color-tcf-subtle: #71717A;
+  --color-tcf-border: #E5E7EB;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: var(--color-tcf-black);
+    background-color: var(--color-tcf-white);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 1.5px solid #004587;
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "entities": {
+    "Speaker": {
+      "title": "Speaker",
+      "description": "Keynote speaker, panelist, or student council chair profile for The Council Forum 2027.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "organization": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "portfolio": { "type": "string", "enum": ["Keynote", "Planet First", "Human First", "Education First", "Governance"] },
+        "day": { "type": "string", "enum": ["Day 1 · Feb 7", "Day 2 · Feb 8", "Day 3 · Feb 9", "All Days"] },
+        "bio": { "type": "string", "minLength": 10, "maxLength": 1200 },
+        "sessionTopic": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "statusNote": { "type": "string", "maxLength": 120 },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "accentTone": { "type": "string", "enum": ["navy", "cerulean", "sand", "slate"] },
+        "featured": { "type": "boolean" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "role", "organization", "portfolio", "day", "bio", "sessionTopic", "initials", "accentTone", "featured", "order", "createdAt", "updatedAt"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "Individual programme session on the 3-day TCF 2027 schedule.",
+      "type": "object",
+      "properties": {
+        "day": { "type": "string", "enum": ["Day 1", "Day 2", "Day 3"] },
+        "dateLabel": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "startTime": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "endTime": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "minLength": 10, "maxLength": 1000 },
+        "portfolio": { "type": "string", "enum": ["All Delegates", "Planet First", "Human First", "Education First", "Culture & Assembly"] },
+        "format": { "type": "string", "enum": ["Keynote", "Panel", "Workshop", "Assembly", "Cultural", "Showcase"] },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "speakerName": { "type": "string", "maxLength": 120 },
+        "capacity": { "type": "number" },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["day", "dateLabel", "startTime", "endTime", "title", "description", "portfolio", "format", "venue", "capacity", "order", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Live event update, briefing, or operational announcement published by TCF administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 2000 },
+        "audience": { "type": "string", "enum": ["All Delegates", "Faculty Advisors", "Planet First", "Human First", "Education First", "Partners"] },
+        "priority": { "type": "string", "enum": ["Standard", "Important", "Urgent"] },
+        "authorName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "audience", "priority", "authorName", "pinned", "createdAt", "updatedAt"]
+    },
+    "Partner": {
+      "title": "Partner",
+      "description": "Official institutional or corporate partner supporting The Council Forum 2027.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "tier": { "type": "string", "enum": ["Host Institution", "Presenting Partner", "Knowledge / Tech Partner", "Impact Lab Partner", "Scholarship Partner", "Media & Cultural Partner", "Food & Beverage Partner"] },
+        "summary": { "type": "string", "minLength": 8, "maxLength": 500 },
+        "website": { "type": "string", "maxLength": 200 },
+        "portfolioAlignment": { "type": "string", "maxLength": 100 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "tier", "summary", "order", "createdAt", "updatedAt"]
+    },
+    "Registration": {
+      "title": "Registration",
+      "description": "Event ticket purchase, school delegation registration, payment summary, and check-in record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ticketCode": { "type": "string", "minLength": 6, "maxLength": 40 },
+        "attendeeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "schoolName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "roleType": { "type": "string", "enum": ["Student Delegate", "Faculty Advisor", "School Delegation Lead", "Partner / Observer"] },
+        "ticketTierId": { "type": "string", "enum": ["school-delegation", "student-delegate", "faculty-advisor", "observer-partner"] },
+        "ticketTierName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "quantity": { "type": "number" },
+        "delegateCount": { "type": "number" },
+        "portfolio": { "type": "string", "enum": ["Planet First", "Human First", "Education First"] },
+        "subtotalInr": { "type": "number" },
+        "discountInr": { "type": "number" },
+        "taxInr": { "type": "number" },
+        "totalInr": { "type": "number" },
+        "promoCode": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "enum": ["Card", "UPI", "School Invoice"] },
+        "paymentReference": { "type": "string", "minLength": 4, "maxLength": 80 },
+        "paymentStatus": { "type": "string", "enum": ["Paid", "Invoice Pending", "Refunded"] },
+        "checkedIn": { "type": "boolean" },
+        "checkedInAt": { "type": "string", "maxLength": 60 },
+        "dietaryNotes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ticketCode", "attendeeName", "email", "schoolName", "city", "roleType", "ticketTierId", "ticketTierName", "quantity", "delegateCount", "portfolio", "subtotalInr", "discountInr", "taxInr", "totalInr", "paymentMethod", "paymentReference", "paymentStatus", "checkedIn", "createdAt", "updatedAt"]
+    },
+    "EmailNotification": {
+      "title": "EmailNotification",
+      "description": "Automated confirmation email, payment receipt, or admin broadcast notification log.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "maxLength": 128 },
+        "recipientEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "recipientGroup": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "category": { "type": "string", "enum": ["Registration Confirmation", "Payment Receipt", "Schedule Update", "Broadcast Announcement", "Check-In Confirmation"] },
+        "subject": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "body": { "type": "string", "minLength": 10, "maxLength": 3000 },
+        "status": { "type": "string", "enum": ["Delivered", "Queued"] },
+        "ticketCode": { "type": "string", "maxLength": 40 },
+        "sentBy": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "recipientEmail", "recipientGroup", "category", "subject", "body", "status", "sentBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated delegate, advisor, or administrator portal profile and Charter impact milestones.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 5, "maxLength": 160 },
+        "role": { "type": "string", "enum": ["member", "admin"] },
+        "schoolName": { "type": "string", "maxLength": 160 },
+        "portfolio": { "type": "string", "enum": ["Planet First", "Human First", "Education First"] },
+        "savedSessionIds": { "type": "array" },
+        "impactProposalTitle": { "type": "string", "maxLength": 180 },
+        "impactProposalSummary": { "type": "string", "maxLength": 1200 },
+        "charterSigned": { "type": "boolean" },
+        "milestone30Done": { "type": "boolean" },
+        "milestone90Done": { "type": "boolean" },
+        "milestone180Done": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "portfolio", "savedSessionIds", "charterSigned", "milestone30Done", "milestone90Done", "milestone180Done", "createdAt", "updatedAt"]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Trusted server-side RBAC marker document granting administrator privileges.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/speakers/{speakerId}": {
+      "schema": { "$ref": "#/entities/Speaker" },
+      "description": "Publicly viewable TCF 2027 speakers managed via Admin CMS."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/Session" },
+      "description": "Publicly viewable 3-day programme schedule managed via Admin CMS."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Event updates and member portal announcements managed via Admin CMS."
+    },
+    "/partners/{partnerId}": {
+      "schema": { "$ref": "#/entities/Partner" },
+      "description": "Official TCF 2027 partners across the 6 partnership tiers."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/Registration" },
+      "description": "Delegate & school registrations, payment summaries, and check-in statuses (PII protected)."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/EmailNotification" },
+      "description": "Automated confirmation emails and admin broadcast notification logs."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private member portal profile, saved agenda, and 30/90/180-day Impact Charter tracker."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "RBAC admin registry used by security rules."
+    }
+  }
+}

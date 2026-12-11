@@ -1,0 +1,6 @@
+{
+  "name": "The Council Forum 2027",
+  "description": "Official annual event platform for The Council Forum (thecouncilforum.com) — Council to Cabinet, 7–9 February 2027. Includes speaker profiles, 3-day schedule, ticket registration and payment checkout, member portal, admin CMS, real-time analytics, and email notifications.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

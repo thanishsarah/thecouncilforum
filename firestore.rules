@@ -1,0 +1,398 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'thanishvinayak009@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity validation blueprints
+    function isValidSpeaker(data) {
+      return data.keys().hasAll([
+          'name', 'role', 'organization', 'portfolio', 'day', 'bio',
+          'sessionTopic', 'initials', 'accentTone', 'featured', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'role', 'organization', 'portfolio', 'day', 'bio',
+          'sessionTopic', 'statusNote', 'initials', 'accentTone', 'featured', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.role is string && data.role.size() >= 2 && data.role.size() <= 160
+        && data.organization is string && data.organization.size() >= 2 && data.organization.size() <= 160
+        && data.portfolio in ['Keynote', 'Planet First', 'Human First', 'Education First', 'Governance']
+        && data.day in ['Day 1 · Feb 7', 'Day 2 · Feb 8', 'Day 3 · Feb 9', 'All Days']
+        && data.bio is string && data.bio.size() >= 10 && data.bio.size() <= 1200
+        && data.sessionTopic is string && data.sessionTopic.size() >= 2 && data.sessionTopic.size() <= 200
+        && (!('statusNote' in data) || (data.statusNote is string && data.statusNote.size() <= 120))
+        && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 4
+        && data.accentTone in ['navy', 'cerulean', 'sand', 'slate']
+        && data.featured is bool
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll([
+          'day', 'dateLabel', 'startTime', 'endTime', 'title', 'description',
+          'portfolio', 'format', 'venue', 'capacity', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'day', 'dateLabel', 'startTime', 'endTime', 'title', 'description',
+          'portfolio', 'format', 'venue', 'speakerName', 'capacity', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.day in ['Day 1', 'Day 2', 'Day 3']
+        && data.dateLabel is string && data.dateLabel.size() >= 4 && data.dateLabel.size() <= 40
+        && data.startTime is string && data.startTime.size() >= 4 && data.startTime.size() <= 20
+        && data.endTime is string && data.endTime.size() >= 4 && data.endTime.size() <= 20
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1000
+        && data.portfolio in ['All Delegates', 'Planet First', 'Human First', 'Education First', 'Culture & Assembly']
+        && data.format in ['Keynote', 'Panel', 'Workshop', 'Assembly', 'Cultural', 'Showcase']
+        && data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 120
+        && (!('speakerName' in data) || (data.speakerName is string && data.speakerName.size() <= 120))
+        && data.capacity is number && data.capacity >= 10 && data.capacity <= 2000
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll([
+          'title', 'body', 'audience', 'priority', 'authorName', 'pinned', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'body', 'audience', 'priority', 'authorName', 'pinned', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+        && data.body is string && data.body.size() >= 10 && data.body.size() <= 2000
+        && data.audience in ['All Delegates', 'Faculty Advisors', 'Planet First', 'Human First', 'Education First', 'Partners']
+        && data.priority in ['Standard', 'Important', 'Urgent']
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 100
+        && data.pinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPartner(data) {
+      return data.keys().hasAll([
+          'name', 'tier', 'summary', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'tier', 'summary', 'website', 'portfolioAlignment', 'order', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.tier in [
+          'Host Institution', 'Presenting Partner', 'Knowledge / Tech Partner',
+          'Impact Lab Partner', 'Scholarship Partner', 'Media & Cultural Partner', 'Food & Beverage Partner'
+        ]
+        && data.summary is string && data.summary.size() >= 8 && data.summary.size() <= 500
+        && (!('website' in data) || (data.website is string && data.website.size() <= 200))
+        && (!('portfolioAlignment' in data) || (data.portfolioAlignment is string && data.portfolioAlignment.size() <= 100))
+        && data.order is number && data.order >= 0 && data.order <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ticketCode', 'attendeeName', 'email', 'schoolName', 'city',
+          'roleType', 'ticketTierId', 'ticketTierName', 'quantity', 'delegateCount',
+          'portfolio', 'subtotalInr', 'discountInr', 'taxInr', 'totalInr',
+          'paymentMethod', 'paymentReference', 'paymentStatus', 'checkedIn', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ticketCode', 'attendeeName', 'email', 'phone', 'schoolName', 'city',
+          'roleType', 'ticketTierId', 'ticketTierName', 'quantity', 'delegateCount',
+          'portfolio', 'subtotalInr', 'discountInr', 'taxInr', 'totalInr', 'promoCode',
+          'paymentMethod', 'paymentReference', 'paymentStatus', 'checkedIn', 'checkedInAt',
+          'dietaryNotes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ticketCode is string && data.ticketCode.size() >= 6 && data.ticketCode.size() <= 40
+        && data.attendeeName is string && data.attendeeName.size() >= 2 && data.attendeeName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 160
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 100
+        && data.roleType in ['Student Delegate', 'Faculty Advisor', 'School Delegation Lead', 'Partner / Observer']
+        && data.ticketTierId in ['school-delegation', 'student-delegate', 'faculty-advisor', 'observer-partner']
+        && data.ticketTierName is string && data.ticketTierName.size() >= 2 && data.ticketTierName.size() <= 120
+        && data.quantity is number && data.quantity >= 1 && data.quantity <= 20
+        && data.delegateCount is number && data.delegateCount >= 1 && data.delegateCount <= 120
+        && data.portfolio in ['Planet First', 'Human First', 'Education First']
+        && data.subtotalInr is number && data.subtotalInr >= 0 && data.subtotalInr <= 5000000
+        && data.discountInr is number && data.discountInr >= 0 && data.discountInr <= 5000000
+        && data.taxInr is number && data.taxInr >= 0 && data.taxInr <= 1000000
+        && data.totalInr is number && data.totalInr >= 0 && data.totalInr <= 6000000
+        && (!('promoCode' in data) || (data.promoCode is string && data.promoCode.size() <= 40))
+        && data.paymentMethod in ['Card', 'UPI', 'School Invoice']
+        && data.paymentReference is string && data.paymentReference.size() >= 4 && data.paymentReference.size() <= 80
+        && data.paymentStatus in ['Paid', 'Invoice Pending', 'Refunded']
+        && data.checkedIn is bool
+        && (!('checkedInAt' in data) || (data.checkedInAt is string && data.checkedInAt.size() <= 60))
+        && (!('dietaryNotes' in data) || (data.dietaryNotes is string && data.dietaryNotes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'recipientUid', 'recipientEmail', 'recipientGroup', 'category',
+          'subject', 'body', 'status', 'sentBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'recipientUid', 'recipientEmail', 'recipientGroup', 'category',
+          'subject', 'body', 'status', 'ticketCode', 'sentBy', 'createdAt'
+        ])
+        && data.recipientUid is string && data.recipientUid.size() >= 1 && data.recipientUid.size() <= 128
+        && data.recipientEmail is string && data.recipientEmail.size() >= 3 && data.recipientEmail.size() <= 160
+        && data.recipientGroup is string && data.recipientGroup.size() >= 2 && data.recipientGroup.size() <= 100
+        && data.category in [
+          'Registration Confirmation', 'Payment Receipt', 'Schedule Update',
+          'Broadcast Announcement', 'Check-In Confirmation'
+        ]
+        && data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 200
+        && data.body is string && data.body.size() >= 10 && data.body.size() <= 3000
+        && data.status in ['Delivered', 'Queued']
+        && (!('ticketCode' in data) || (data.ticketCode is string && data.ticketCode.size() <= 40))
+        && data.sentBy is string && data.sentBy.size() >= 2 && data.sentBy.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'role', 'portfolio', 'savedSessionIds',
+          'charterSigned', 'milestone30Done', 'milestone90Done', 'milestone180Done', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'role', 'schoolName', 'portfolio', 'savedSessionIds',
+          'impactProposalTitle', 'impactProposalSummary', 'charterSigned',
+          'milestone30Done', 'milestone90Done', 'milestone180Done', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.role in ['member', 'admin']
+        && (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 160))
+        && data.portfolio in ['Planet First', 'Human First', 'Education First']
+        && data.savedSessionIds is list
+        && data.savedSessionIds.size() <= 40
+        && (data.savedSessionIds.size() == 0 || data.savedSessionIds[0] is string)
+        && (!('impactProposalTitle' in data) || (data.impactProposalTitle is string && data.impactProposalTitle.size() <= 180))
+        && (!('impactProposalSummary' in data) || (data.impactProposalSummary is string && data.impactProposalSummary.size() <= 1200))
+        && data.charterSigned is bool
+        && data.milestone30Done is bool
+        && data.milestone90Done is bool
+        && data.milestone180Done is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Public CMS collections (read publicly, write admin-only)
+    match /speakers/{speakerId} {
+      allow get: if isValidId(speakerId);
+      allow list: if true;
+      allow create: if isVerified()
+        && isValidId(speakerId)
+        && isValidSpeaker(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(speakerId)
+        && isValidSpeaker(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(speakerId) && isAdmin();
+    }
+
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId);
+      allow list: if true;
+      allow create: if isVerified()
+        && isValidId(sessionId)
+        && isValidSession(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(sessionId)
+        && isValidSession(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(sessionId) && isAdmin();
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId);
+      allow list: if true;
+      allow create: if isVerified()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(announcementId)
+        && isValidAnnouncement(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(announcementId) && isAdmin();
+    }
+
+    match /partners/{partnerId} {
+      allow get: if isValidId(partnerId);
+      allow list: if true;
+      allow create: if isVerified()
+        && isValidId(partnerId)
+        && isValidPartner(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(partnerId)
+        && isValidPartner(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(partnerId) && isAdmin();
+    }
+
+    // PII-Protected Registrations & Ticket Orders
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId) && (
+        (isVerified() && existing().ownerId == request.auth.uid) || isAdmin()
+      );
+      allow list: if isAdmin() || (
+        isVerified() && resource.data.ownerId == request.auth.uid
+      );
+      allow create: if isVerified()
+        && isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().ownerId == request.auth.uid && incoming().checkedIn == false && incoming().paymentStatus in ['Paid', 'Invoice Pending'])
+          || isAdmin()
+        );
+      allow update: if isVerified()
+        && isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().ticketCode == existing().ticketCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && existing().paymentStatus != 'Refunded'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['dietaryNotes', 'portfolio', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(registrationId) && isAdmin();
+    }
+
+    // Email Notifications & Broadcast Delivery Logs
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (
+        (isVerified() && (existing().recipientUid == request.auth.uid || existing().recipientUid == 'ALL_MEMBERS'))
+        || isAdmin()
+      );
+      allow list: if isAdmin() || (
+        isVerified() && (resource.data.recipientUid == request.auth.uid || resource.data.recipientUid == 'ALL_MEMBERS')
+      );
+      allow create: if isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && (
+          (incoming().recipientUid == request.auth.uid && incoming().category in ['Registration Confirmation', 'Payment Receipt'])
+          || isAdmin()
+        );
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(notificationId) && isAdmin();
+    }
+
+    // Private Member Portal Profiles & Charter Progress
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (request.auth.uid == userId && incoming().role == 'member')
+          || isAdmin()
+        );
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            request.auth.uid == userId
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'schoolName', 'portfolio', 'savedSessionIds',
+              'impactProposalTitle', 'impactProposalSummary', 'charterSigned',
+              'milestone30Done', 'milestone90Done', 'milestone180Done', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(userId) && isAdmin();
+    }
+
+    // RBAC Admin Registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isVerified() && isValidId(adminId) && isBootstrappedAdmin();
+    }
+  }
+}
